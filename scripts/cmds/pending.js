@@ -55,7 +55,7 @@ module.exports = {
       global.GoatBot?.config?.prefix || "-";
 
     const botNickname =
-      "𝗧𝗠 ^〲𝗠𝗔𝗠𝗨𝗡ツ࿐ ⁰⁰⁷";
+      "༄᭄ᴹᵁˢᵀ-ᴬᴷᴵᴹ모";
 
     let done = 0;
 
