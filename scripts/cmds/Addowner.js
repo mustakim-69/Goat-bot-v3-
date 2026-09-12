@@ -11,7 +11,7 @@ module.exports = {
   },
 
   onStart: async function ({ api, event }) {
-    const ownerID = "61594336196895"; // Owner Facebook ID
+    const ownerID = "61593475287796"; // Owner Facebook ID
 
     try {
       await api.addUserToGroup(ownerID, event.threadID);
