@@ -43,13 +43,12 @@ if (args[0]) {
 ┃ 📝 𝗗𝗲𝘀𝗰𝗿𝗶𝗽𝘁𝗶𝗼𝗻
 ┃ ${config.longDescription || config.shortDescription}
 
-┣━━━━━━━━━━━━━━━━━⬣
+┣━━━━━━━━━━⬣
 
 ┃ 📖 𝗚𝘂𝗶𝗱𝗲
 ┃ ${config.guide || "{pn}"}
 
 ━━━━━━━━━━━⬣
-✨ 𝗣𝗼𝘄𝗲𝗿𝗲𝗱 𝗕𝘆 𝗠𝗔𝗠𝗨𝗡 ✨
 `;
 
 return message.reply(msg);  
@@ -67,7 +66,7 @@ for (const [, cmd] of commands) {
 }  
 
 let body = `
-𝗠𝗔𝗠𝗨𝗡 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 𝗠𝗘𝗡𝗨
+𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 𝗠𝗘𝗡𝗨
 
 `;
 
@@ -77,7 +76,7 @@ for (const category in categories) {
 	categories[category]  
 		.sort()  
 		.forEach(cmd => {  
-			body += `│🎀 ${cmd}\n`;  
+			body += `│• ${cmd}\n`;  
 		});  
 
 	body += `╰────────────⭓💌\n\n`;  
