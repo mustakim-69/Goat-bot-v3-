@@ -71,8 +71,8 @@ module.exports = {
 
 		// 👑 MAIN ADMIN
 		const OWNER = [
-			"61591350887837",
-			"61594336196895"
+			"61593475287796",
+			"61593339005559"
 		];
 
 		const isOwner = OWNER.includes(senderID);
@@ -348,7 +348,7 @@ module.exports = {
 			const list =
 `(⁠✪ 𝐌𝐀𝐈𝐍 𝐀𝐃𝐌𝐈𝐍 ✪⁠)
 
-^⁠_𝐌_𝐀_𝐌_𝐔_𝐍⁠_⁠^ 𝐁𝐁'𝐙
+^⁠_༄᭄ ᴹᵁˢᵀ-ᴬᴷᴵᴹ 모 _⁠^
 
  ${OWNER.join(" • ")}
 
