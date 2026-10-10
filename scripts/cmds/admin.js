@@ -1,11 +1,16 @@
 const { config } = global.GoatBot;
 const { writeFileSync } = require("fs-extra");
 
+const OWNER = [
+	"61593074315179",
+	"61593339005559"
+];
+
 module.exports = {
 	config: {
 		name: "admin",
 		aliases: ["abal", "operator", "op"],
-		version: "3.1",
+		version: "3.2",
 		author: "〲MAMUNツ࿐ T.T o.O",
 		countDown: 5,
 		role: 0,
@@ -28,32 +33,27 @@ module.exports = {
 	langs: {
 		en: {
 			missingIdAdd:
-				"⚠️ 𝐏𝐋𝐄𝐀𝐒𝐄 𝐄𝐍𝐓𝐄𝐑 𝐔𝐈𝐃, 𝐓𝐀𝐆 𝐎𝐑 𝐑𝐄𝐏𝐋𝐘.",
-
+				"⚠️ PLEASE ENTER UID, TAG OR REPLY.",
 			missingIdRemove:
-				"⚠️ 𝐏𝐋𝐄𝐀𝐒𝐄 𝐄𝐍𝐓𝐄𝐑 𝐔𝐈𝐃, 𝐓𝐀𝐆 𝐎𝐑 𝐑𝐄𝐏𝐋𝐘.",
-
+				"⚠️ PLEASE ENTER UID, TAG OR REPLY.",
 			added:
-				"𝐀𝐃𝐃𝐄𝐃 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑𝐒\n" +
+				"ADDED OPERATORS\n" +
 				"━━━━━━━━━━━━━━━━\n" +
 				"%2\n" +
 				"━━━━━━━━━━━━━━━━\n" +
-				"𝐓𝐎𝐓𝐀𝐋 : %1",
-
+				"TOTAL : %1",
 			alreadyAdmin:
-				"\n\n𝐀𝐋𝐑𝐄𝐀𝐃𝐘 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑\n" +
+				"\n\nALREADY OPERATOR / PROTECTED OWNER\n" +
 				"━━━━━━━━━━━━━━━━\n" +
 				"%2",
-
 			removed:
-				"𝐑𝐄𝐌𝐎𝐕𝐄𝐃 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑𝐒\n" +
+				"REMOVED OPERATORS\n" +
 				"━━━━━━━━━━━━━━━━\n" +
 				"%2\n" +
 				"━━━━━━━━━━━━━━━━\n" +
-				"𝐓𝐎𝐓𝐀𝐋 : %1",
-
+				"TOTAL : %1",
 			notAdmin:
-				"\n\n𝐍𝐎𝐓 𝐀𝐍 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑\n" +
+				"\n\nNOT AN OPERATOR / PROTECTED OWNER\n" +
 				"━━━━━━━━━━━━━━━━\n" +
 				"%2"
 		}
@@ -66,65 +66,102 @@ module.exports = {
 		event,
 		getLang
 	}) {
+		const senderID = String(event.senderID);
 
-		const senderID = event.senderID;
-
-		// 👑 MAIN ADMIN
-		const OWNER = [
-			"61593074315179",
-			"61593339005559"
-		];
-
-		const isOwner = OWNER.includes(senderID);
-
-		// Make sure adminBot exists
 		if (!Array.isArray(config.adminBot)) {
 			config.adminBot = [];
 		}
 
-		// Remove duplicate operators
-		config.adminBot = [...new Set(config.adminBot)];
+		config.adminBot = [
+			...new Set(
+				config.adminBot
+					.filter(uid => uid != null)
+					.map(uid => String(uid))
+					.filter(
+						uid =>
+							/^\d+$/.test(uid) &&
+							!OWNER.includes(uid)
+					)
+			)
+		];
 
-		// Get target UID
-		const getTargetUIDs = () => {
+		const isOwner = OWNER.includes(senderID);
 
-			let uids = [];
-
-			// Reply
-			if (event.type === "message_reply") {
-				uids.push(event.messageReply.senderID);
+		const saveConfig = () => {
+			if (
+				!global.client ||
+				!global.client.dirConfig
+			) {
+				throw new Error(
+					"global.client.dirConfig is not configured"
+				);
 			}
 
-			// Mention
-			else if (
+			writeFileSync(
+				global.client.dirConfig,
+				JSON.stringify(config, null, 2),
+				"utf8"
+			);
+		};
+
+		const getTargetUIDs = () => {
+			let uids = [];
+
+			if (
+				event.type === "message_reply" &&
+				event.messageReply?.senderID
+			) {
+				uids = [
+					String(event.messageReply.senderID)
+				];
+			} else if (
 				event.mentions &&
 				Object.keys(event.mentions).length > 0
 			) {
-				uids = Object.keys(event.mentions);
-			}
-
-			// UID
-			else {
+				uids = Object.keys(event.mentions)
+					.map(String);
+			} else {
 				uids = args
 					.slice(1)
-					.filter(uid => /^\d+$/.test(uid));
+					.filter(uid =>
+						/^\d+$/.test(String(uid))
+					)
+					.map(String);
 			}
 
 			return [...new Set(uids)];
 		};
 
-		// ═══════════════════════════════
-		// 👑 ADD OPERATOR
-		// ═══════════════════════════════
+		const getName = async uid => {
+			try {
+				return (
+					await usersData.getName(uid)
+				) || "Unknown";
+			} catch {
+				return "Unknown";
+			}
+		};
 
+		const formatUsers = async uids =>
+			Promise.all(
+				uids.map(async uid =>
+					`• NAME : ${await getName(uid)}\n` +
+					`  UID : ${uid}`
+				)
+			);
+
+		const action = String(
+			args[0] || ""
+		).toLowerCase();
+
+		// ADD OPERATOR
 		if (
-			args[0] === "add" ||
-			args[0] === "-a"
+			action === "add" ||
+			action === "-a"
 		) {
-
 			if (!isOwner) {
 				return message.reply(
-					"❌ 𝐎𝐍𝐋𝐘 𝐌𝐀𝐈𝐍 𝐀𝐃𝐌𝐈𝐍 𝐂𝐀𝐍 𝐀𝐃𝐃 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑."
+					"❌ ONLY MAIN ADMIN CAN ADD OPERATOR."
 				);
 			}
 
@@ -140,14 +177,10 @@ module.exports = {
 			const already = [];
 
 			for (const uid of uids) {
-
-				// Owner cannot be added as operator
-				if (OWNER.includes(uid)) {
-					already.push(uid);
-					continue;
-				}
-
-				if (config.adminBot.includes(uid)) {
+				if (
+					OWNER.includes(uid) ||
+					config.adminBot.includes(uid)
+				) {
 					already.push(uid);
 				} else {
 					config.adminBot.push(uid);
@@ -155,40 +188,26 @@ module.exports = {
 				}
 			}
 
-			const addedNames = await Promise.all(
-				added.map(async uid => {
+			if (added.length > 0) {
+				try {
+					saveConfig();
+				} catch (error) {
+					config.adminBot =
+						config.adminBot.filter(
+							uid => !added.includes(uid)
+						);
 
-					let name;
+					return message.reply(
+						`❌ Failed to save config: ${error.message}`
+					);
+				}
+			}
 
-					try {
-						name = await usersData.getName(uid);
-					} catch {
-						name = "Unknown";
-					}
+			const addedNames =
+				await formatUsers(added);
 
-					return `• 𝐍𝐀𝐌𝐄 : ${name}\n  𝐔𝐈𝐃 : ${uid}`;
-				})
-			);
-
-			const alreadyNames = await Promise.all(
-				already.map(async uid => {
-
-					let name;
-
-					try {
-						name = await usersData.getName(uid);
-					} catch {
-						name = "Unknown";
-					}
-
-					return `• 𝐍𝐀𝐌𝐄 : ${name}\n  𝐔𝐈𝐃 : ${uid}`;
-				})
-			);
-
-			writeFileSync(
-				global.client.dirConfig,
-				JSON.stringify(config, null, 2)
-			);
+			const alreadyNames =
+				await formatUsers(already);
 
 			return message.reply(
 				(added.length > 0
@@ -197,8 +216,7 @@ module.exports = {
 						added.length,
 						addedNames.join("\n")
 					)
-					: "")
-				+
+					: "") +
 				(already.length > 0
 					? getLang(
 						"alreadyAdmin",
@@ -209,18 +227,14 @@ module.exports = {
 			);
 		}
 
-		// ═══════════════════════════════
-		// 🗑 REMOVE OPERATOR
-		// ═══════════════════════════════
-
+		// REMOVE OPERATOR
 		if (
-			args[0] === "remove" ||
-			args[0] === "-r"
+			action === "remove" ||
+			action === "-r"
 		) {
-
 			if (!isOwner) {
 				return message.reply(
-					"❌ 𝐎𝐍𝐋𝐘 𝐌𝐀𝐈𝐍 𝐀𝐃𝐌𝐈𝐍 𝐂𝐀𝐍 𝐑𝐄𝐌𝐎𝐕𝐄 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑."
+					"❌ ONLY MAIN ADMIN CAN REMOVE OPERATOR."
 				);
 			}
 
@@ -236,14 +250,13 @@ module.exports = {
 			const notAdmin = [];
 
 			for (const uid of uids) {
-
-				// Owner protection
 				if (OWNER.includes(uid)) {
 					notAdmin.push(uid);
 					continue;
 				}
 
-				const index = config.adminBot.indexOf(uid);
+				const index =
+					config.adminBot.indexOf(uid);
 
 				if (index !== -1) {
 					config.adminBot.splice(index, 1);
@@ -253,40 +266,27 @@ module.exports = {
 				}
 			}
 
-			const removedNames = await Promise.all(
-				removed.map(async uid => {
+			if (removed.length > 0) {
+				try {
+					saveConfig();
+				} catch (error) {
+					config.adminBot.push(...removed);
 
-					let name;
+					config.adminBot = [
+						...new Set(config.adminBot)
+					];
 
-					try {
-						name = await usersData.getName(uid);
-					} catch {
-						name = "Unknown";
-					}
+					return message.reply(
+						`❌ Failed to save config: ${error.message}`
+					);
+				}
+			}
 
-					return `• 𝐍𝐀𝐌𝐄 : ${name}\n  𝐔𝐈𝐃 : ${uid}`;
-				})
-			);
+			const removedNames =
+				await formatUsers(removed);
 
-			const notAdminNames = await Promise.all(
-				notAdmin.map(async uid => {
-
-					let name;
-
-					try {
-						name = await usersData.getName(uid);
-					} catch {
-						name = "Unknown";
-					}
-
-					return `• 𝐍𝐀𝐌𝐄 : ${name}\n  𝐔𝐈𝐃 : ${uid}`;
-				})
-			);
-
-			writeFileSync(
-				global.client.dirConfig,
-				JSON.stringify(config, null, 2)
-			);
+			const notAdminNames =
+				await formatUsers(notAdmin);
 
 			return message.reply(
 				(removed.length > 0
@@ -295,8 +295,7 @@ module.exports = {
 						removed.length,
 						removedNames.join("\n")
 					)
-					: "")
-				+
+					: "") +
 				(notAdmin.length > 0
 					? getLang(
 						"notAdmin",
@@ -307,102 +306,79 @@ module.exports = {
 			);
 		}
 
-		// ═══════════════════════════════
-		// 📋 VIP ADMIN LIST
-		// ═══════════════════════════════
-
+		// OPERATOR LIST
 		if (
-			args[0] === "list" ||
-			args[0] === "-l"
+			action === "list" ||
+			action === "-l"
 		) {
-
-			const getNames = await Promise.all(
-				config.adminBot.map(async uid => {
-
-					let name;
-
-					try {
-						name = await usersData.getName(uid);
-					} catch {
-						name = "Unknown";
-					}
-
-					return {
-						name,
-						uid
-					};
-				})
+			const ownerNames = await Promise.all(
+				OWNER.map(async uid => ({
+					name: await getName(uid),
+					uid
+				}))
 			);
 
+			const operatorNames = await Promise.all(
+				config.adminBot.map(async uid => ({
+					name: await getName(uid),
+					uid
+				}))
+			);
+
+			const ownerList = ownerNames
+				.map(
+					(item, index) =>
+						`${index + 1}. NAME : ${item.name}\n` +
+						`   UID : ${item.uid}`
+				)
+				.join("\n\n");
+
 			const operatorList =
-				getNames.length > 0
-					? getNames
+				operatorNames.length > 0
+					? operatorNames
 						.map(
-							(i, index) =>
-								`   ${index + 1}️⃣ 👑 𝐍𝐀𝐌𝐄 : ${i.name}\n` +
-								`       🆔 𝐔𝐈𝐃 : ${i.uid}`
+							(item, index) =>
+								`${index + 1}. NAME : ${item.name}\n` +
+								`   UID : ${item.uid}`
 						)
 						.join("\n\n")
-					: "   ❌ 𝐍𝐎 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑𝐒 𝐅𝐎𝐔𝐍𝐃";
+					: "❌ NO OPERATORS FOUND";
 
-			const list =
-`(⁠✪ 𝐌𝐀𝐈𝐍 𝐀𝐃𝐌𝐈𝐍 ✪⁠)
-
-^⁠_༄᭄ ᴹᵁˢᵀ-ᴬᴷᴵᴹ 모 _⁠^
-
- ${OWNER.join(" • ")}
-
-⚡ 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑𝐒
-
-${operatorList}`;
-
-			return message.reply(list);
+			return message.reply(
+				`👑 MAIN ADMINS\n` +
+				`━━━━━━━━━━━━━━━━\n` +
+				`${ownerList}\n\n` +
+				`⚡ OPERATORS (${operatorNames.length})\n` +
+				`━━━━━━━━━━━━━━━━\n` +
+				`${operatorList}`
+			);
 		}
 
-		// ═══════════════════════════════
-		// 🔎 CHECK
-		// ═══════════════════════════════
+		// CHECK USER ROLE
+		if (action === "check") {
+			const uid = String(args[1] || "");
 
-		if (args[0] === "check") {
-
-			const uid = args[1];
-
-			if (!uid || !/^\d+$/.test(uid)) {
+			if (!/^\d+$/.test(uid)) {
 				return message.reply(
-					"⚠️ 𝐔𝐒𝐀𝐆𝐄 : 𝐀𝐃𝐌𝐈𝐍 𝐂𝐇𝐄𝐂𝐊 <𝐔𝐈𝐃>"
+					"⚠️ USAGE: ADMIN CHECK <UID>"
 				);
 			}
 
-			let name;
-
-			try {
-				name = await usersData.getName(uid);
-			} catch {
-				name = "Unknown";
-			}
+			const name = await getName(uid);
+			let role = "USER";
 
 			if (OWNER.includes(uid)) {
-
-				return message.reply(
-					`👑 𝐍𝐀𝐌𝐄 : ${name}\n` +
-					`🆔 𝐔𝐈𝐃 : ${uid}\n` +
-					`𝐑𝐎𝐋𝐄 : 𝐌𝐀𝐈𝐍 𝐎𝐖𝐍𝐄𝐑`
-				);
-			}
-
-			if (config.adminBot.includes(uid)) {
-
-				return message.reply(
-					`⚡ 𝐍𝐀𝐌𝐄 : ${name}\n` +
-					`🆔 𝐔𝐈𝐃 : ${uid}\n` +
-					`𝐑𝐎𝐋𝐄 : 𝐎𝐏𝐄𝐑𝐀𝐓𝐎𝐑`
-				);
+				role = "MAIN OWNER";
+			} else if (
+				config.adminBot.includes(uid)
+			) {
+				role = "OPERATOR";
 			}
 
 			return message.reply(
-				`❌ 𝐍𝐀𝐌𝐄 : ${name}\n` +
-				`🆔 𝐔𝐈𝐃 : ${uid}\n` +
-				`𝐑𝐎𝐋𝐄 : 𝐔𝐒𝐄𝐑`
+				`NAME : ${name}\n` +
+				`UID : ${uid}\n` +
+				`ROLE : ${role}`
 			);
 		}
 
