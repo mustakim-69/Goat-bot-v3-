@@ -72,7 +72,7 @@ module.exports = {
 		// 👑 MAIN ADMIN
 		const OWNER = [
 			"61593339005559",
-			"61593074315179"
+			"61595345648581"
 		];
 
 		const isOwner = OWNER.includes(senderID);
